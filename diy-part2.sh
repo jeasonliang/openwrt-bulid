@@ -25,13 +25,17 @@ exit 0
 EOF
 chmod +x package/base-files/files/etc/uci-defaults/99-custom-theme
 
-# 4. 修复上游下载源超时/假死问题
+# 4. 修复上游下载源超时/假死问题，并强制全部包使用 aria2c 多线程下载
 # 4.1 替换 tools/mkimage 中超时的 mirror.cyberbits.eu 与 ftp://ftp.denx.de 死链
 if [ -f "tools/mkimage/Makefile" ]; then
   sed -i 's#https://mirror.cyberbits.eu/u-boot#https://sources.openwrt.org#g' tools/mkimage/Makefile
   sed -i 's#ftp://ftp.denx.de/pub/u-boot##g' tools/mkimage/Makefile
 fi
-# 4.2 给 scripts/download.pl 的 curl 增加低速断开保护（45秒低于1KB/s则切换镜像，不设max-time避免大文件被误杀）
+# 4.2 强制 include/download.mk 导出 DOWNLOAD_TOOL_CUSTOM=aria2c（否则会被 CONFIG_DOWNLOAD_TOOL_CUSTOM 清空）
+if [ -f "include/download.mk" ]; then
+  sed -i 's/^export DOWNLOAD_TOOL_CUSTOM:=.*/export DOWNLOAD_TOOL_CUSTOM:=aria2c/' include/download.mk
+fi
+# 4.3 给 scripts/download.pl 的 curl 也保留低速断开保护作为兜底
 if [ -f "scripts/download.pl" ]; then
   sed -i 's/curl -f --connect-timeout 20 --retry 5 --location/curl -f --connect-timeout 15 --speed-limit 1024 --speed-time 45 --retry 2 --location/g' scripts/download.pl
 fi
