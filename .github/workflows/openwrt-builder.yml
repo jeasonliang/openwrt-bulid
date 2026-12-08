@@ -99,9 +99,6 @@ jobs:
       run: |
         cd openwrt
         make defconfig
-        mkdir -p dl
-        # 预拉取上游死链超时的 u-boot-2024.07 源码，避免 tools/mkimage 卡死半小时
-        curl -fsSL --retry 3 --connect-timeout 10 https://sources.openwrt.org/u-boot-2024.07.tar.bz2 -o dl/u-boot-2024.07.tar.bz2 || true
         make download -j16 || timeout 10m make download -j1 V=s
         find dl -size -1024c -exec ls -l {} \;
         find dl -size -1024c -exec rm -f {} \;
