@@ -50,7 +50,7 @@ jobs:
         sudo docker image prune --all --force || true
         sudo -E apt-get update
         sudo -E apt-get -y install \
-          ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential \
+          ack antlr3 aria2 asciidoc autoconf automake autopoint binutils bison build-essential \
           bzip2 ccache clang cmake cpio curl device-tree-compiler flex gawk gcc-multilib g++-multilib gettext \
           genisoimage git gperf haveged help2man intltool libc6-dev-i386 libelf-dev libfuse-dev libglib2.0-dev \
           libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses5-dev libncursesw5-dev libpython3-dev \
@@ -109,7 +109,11 @@ jobs:
       run: |
         cd openwrt
         make defconfig
-        timeout 20m make download -j16 || timeout 15m make download -j1 V=s
+        mkdir -p dl
+        # 多线程分片拉取限速的 u-boot-2024.07 源码，提速并避免卡在 28KB/s 单线程
+        aria2c -x 16 -s 16 -k 1M --max-tries=3 --connect-timeout=15 --timeout=30 --lowest-speed-limit=5K \
+          https://sources.openwrt.org/u-boot-2024.07.tar.bz2 -d dl -o u-boot-2024.07.tar.bz2 || rm -f dl/u-boot-2024.07.tar.bz2
+        timeout 30m make download -j16 || timeout 30m make download -j1 V=s
         find dl -size -1024c -exec ls -l {} \;
         find dl -size -1024c -exec rm -f {} \;
 
