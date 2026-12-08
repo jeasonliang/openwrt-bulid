@@ -25,7 +25,12 @@ exit 0
 EOF
 chmod +x package/base-files/files/etc/uci-defaults/99-custom-theme
 
-# 4. 按需适配 12M 内核大分区 U-Boot 的 factory.bin 偏移（KERNEL_SIZE_K=12288k 时生效）
+# 4. 修复上游 tools/mkimage 下载源 (mirror.cyberbits.eu / ftp.denx.de) 超时导致卡死的问题
+if [ -f "tools/mkimage/Makefile" ]; then
+  sed -i 's#https://mirror.cyberbits.eu/u-boot#https://sources.openwrt.org#g' tools/mkimage/Makefile
+fi
+
+# 5. 按需适配 12M 内核大分区 U-Boot 的 factory.bin 偏移（KERNEL_SIZE_K=12288k 时生效）
 # 注：OpenWrt Web 后台升级使用的 sysupgrade.bin 按 GPT 分区名 0:HLOS / rootfs 写入，不受此值影响
 KERNEL_SIZE_K="${KERNEL_SIZE_K:-6144k}"
 IPQ60XX_MK="target/linux/qualcommax/image/ipq60xx.mk"
