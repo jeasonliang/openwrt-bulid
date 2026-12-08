@@ -33,6 +33,9 @@ env:
   UPLOAD_FIRMWARE: true
   UPLOAD_RELEASE: true
   TZ: Asia/Shanghai
+  DOWNLOAD_TOOL_CUSTOM: aria2c
+  ARIA2C_OPTIONS: "--connect-timeout=15 --timeout=30 --lowest-speed-limit=5K -x16 -s16"
+  TMPDIR: /tmp
 
 jobs:
   build:
@@ -109,11 +112,8 @@ jobs:
       run: |
         cd openwrt
         make defconfig
-        mkdir -p dl
-        # 多线程分片拉取限速的 u-boot-2024.07 源码，提速并避免卡在 28KB/s 单线程
-        aria2c -x 16 -s 16 -k 1M --max-tries=3 --connect-timeout=15 --timeout=30 --lowest-speed-limit=5K \
-          https://sources.openwrt.org/u-boot-2024.07.tar.bz2 -d dl -o u-boot-2024.07.tar.bz2 || rm -f dl/u-boot-2024.07.tar.bz2
-        timeout 30m make download -j16 || timeout 30m make download -j1 V=s
+        mkdir -p dl /tmp/aria2c
+        timeout 20m make download -j8 || timeout 15m make download -j1 V=s
         find dl -size -1024c -exec ls -l {} \;
         find dl -size -1024c -exec rm -f {} \;
 
