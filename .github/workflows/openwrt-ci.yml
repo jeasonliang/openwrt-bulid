@@ -1,25 +1,17 @@
-# 
-# <https://github.com/KFERMercer/OpenWrt-CI>
-#
-# Copyright (C) 2019 P3TERX
-#
-# Copyright (C) 2020 KFERMercer
-#
-name: OpenWrt-CI
+name: Build H3C NX30 Pro 112M LEDE
 
 on:
-  schedule:
-    - cron: 0 20 * * *
+  push:
+    branches:
+      - nx30-pro-112m
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-
   build_openwrt:
-
-    name: Build OpenWrt Firmware
-
+    name: Build OpenWrt Firmware (NX30 Pro 112M)
     runs-on: ubuntu-22.04
 
     steps:
@@ -45,11 +37,7 @@ jobs:
       - name: Free Disk Space (Ubuntu)
         uses: jlumbroso/free-disk-space@main
         with:
-          # this might remove tools that are actually needed,
-          # if set to "true" but frees about 6 GB
           tool-cache: true
-          # all of these default to true, but feel free to set to
-          # "false" if necessary for your workflow
           android: true
           dotnet: true
           haskell: true
@@ -63,7 +51,9 @@ jobs:
           ./scripts/feeds install -a
 
       - name: Generate configuration file
-        run: make defconfig
+        run: |
+          cp ./config/nx30-pro-112m.config ./.config
+          make defconfig
 
       - name: Download packages
         run: make download -j16
@@ -73,20 +63,15 @@ jobs:
           make -j$(nproc) || make -j1 V=s
           echo "======================="
           echo "Space usage:"
-          echo "======================="
           df -h
-          echo "======================="
-          du -h --max-depth=1 ./ --exclude=build_dir --exclude=bin
-          du -h --max-depth=1 ./build_dir
-          du -h --max-depth=1 ./bin
 
       - name: Prepare artifact
         run: |
           mkdir -p ./artifact/package
           mkdir -p ./artifact/buildinfo
           rm -rf $(find ./bin/targets/ -type d -name "packages")
-          cp -rf $(find ./bin/packages/ -type f -name "*.ipk") ./artifact/package/
-          cp -rf $(find ./bin/targets/ -type f -name "*.buildinfo" -o -name "*.manifest") ./artifact/buildinfo/
+          cp -rf $(find ./bin/packages/ -type f -name "*.ipk") ./artifact/package/ || true
+          cp -rf $(find ./bin/targets/ -type f -name "*.buildinfo" -o -name "*.manifest") ./artifact/buildinfo/ || true
 
       - name: Upload buildinfo
         uses: actions/upload-artifact@v4
